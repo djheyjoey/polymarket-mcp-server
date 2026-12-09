@@ -223,7 +223,7 @@ class TestOrderCreationTools:
 
         # Cancel all orders created
         if result["successful"] > 0:
-            await trading_tools.cancel_all_orders()
+            await trading_tools.cancel_all_orders(confirm=True)
             print("Batch orders cancelled")
 
         print("create_batch_orders test PASSED")

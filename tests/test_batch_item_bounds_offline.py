@@ -132,7 +132,7 @@ def test_item_required_and_other_props_unchanged():
     batch_schema = _tool_schema("create_batch_orders")
     assert batch_schema["type"] == "object"
     assert batch_schema["required"] == ["orders"]
-    assert list(batch_schema["properties"].keys()) == ["orders"]
+    assert list(batch_schema["properties"].keys()) == ["orders", "confirm"]
     assert (
         batch_schema["properties"]["orders"]["description"]
         == "List of orders to submit"

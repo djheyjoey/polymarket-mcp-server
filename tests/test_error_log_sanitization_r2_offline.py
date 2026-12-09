@@ -532,7 +532,7 @@ async def test_shutdown_cancel_error_log_redacted(monkeypatch, caplog):
     error = _hex_error()
     client = FakeClient(has_credentials=True, cancel_error=error)
     manager = FakeWebSocketManager()
-    monkeypatch.delenv("CANCEL_ON_SHUTDOWN", raising=False)
+    monkeypatch.setenv("CANCEL_ON_SHUTDOWN", "true")
     monkeypatch.setattr(server_module, "polymarket_client", client)
     monkeypatch.setattr(server_module, "websocket_manager", manager)
 
@@ -549,7 +549,7 @@ async def test_shutdown_cancel_error_log_plain_passthrough(monkeypatch, caplog):
     """A hex-free cancel failure logs byte-identically (compat pin with
     test_server_lifecycle_offline.py)."""
     client = FakeClient(has_credentials=True, cancel_error=RuntimeError("clob unreachable"))
-    monkeypatch.delenv("CANCEL_ON_SHUTDOWN", raising=False)
+    monkeypatch.setenv("CANCEL_ON_SHUTDOWN", "true")
     monkeypatch.setattr(server_module, "polymarket_client", client)
     monkeypatch.setattr(server_module, "websocket_manager", None)
 

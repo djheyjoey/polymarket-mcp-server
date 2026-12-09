@@ -17,29 +17,16 @@ import pytest
 class TestCredentialMasking:
     """Verify that API credentials are never logged in full."""
 
-    def test_server_logs_truncated_key(self):
-        """Credentials should be logged at DEBUG with only first 8 chars."""
+    def test_server_logs_no_key_material(self):
+        """API key and passphrase values are never logged, even truncated."""
         import inspect
 
         import polymarket_mcp.server as server_module
         source_code = inspect.getsource(server_module)
 
-        # Must NOT contain the old full-logging pattern
-        assert "logger.info(f\"POLYMARKET_API_KEY={" not in source_code, (
-            "Full API key is still logged at INFO level"
-        )
-        assert "logger.info(f\"POLYMARKET_PASSPHRASE={" not in source_code, (
-            "Full passphrase is still logged at INFO level"
-        )
-
-        # Must contain truncated debug logging
-        assert "logger.debug(f\"POLYMARKET_API_KEY={" in source_code or \
-               "logger.debug(f\"POLYMARKET_API_KEY=" in source_code, (
-            "API key should be logged at DEBUG level"
-        )
-        assert "[:8]" in source_code, (
-            "Credentials should be truncated to first 8 chars"
-        )
+        assert "POLYMARKET_API_KEY={" not in source_code
+        assert "POLYMARKET_PASSPHRASE={" not in source_code
+        assert "API credentials created (values not logged)" in source_code
 
     def test_no_full_credentials_at_info(self):
         """Ensure no line logs full credential values at INFO."""

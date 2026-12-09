@@ -223,8 +223,10 @@ class TestOrderHistory:
             limit=3,
         )
         assert window["success"] is True
-        assert [o["id"] for o in window["orders"]] == ["h2", "h3", "h4"]
-        assert window["total_orders"] == 3
+        # Invalid timestamps are skipped (they cannot be placed in the window);
+        # a missing timestamp is also dropped by the date filter.
+        assert [o["id"] for o in window["orders"]] == ["h2", "h3"]
+        assert window["total_orders"] == 2
 
         # Limit applies after date filtering.
         clipped = await tools.get_order_history(
@@ -306,26 +308,36 @@ class TestCancelAllOrders:
         tools, client = build_tools()
 
         client.cancel_all_response = {"cancelled": ["a", "b"]}
-        first = await tools.cancel_all_orders()
+        first = await tools.cancel_all_orders(confirm=True)
         assert first["success"] is True
         assert first["cancelled_count"] == 2
         assert client.cancel_all_calls == 1
 
         client.cancel_all_response = ["x"]
-        second = await tools.cancel_all_orders()
+        second = await tools.cancel_all_orders(confirm=True)
         assert second["success"] is True
         assert second["cancelled_count"] == 1
 
         client.cancel_all_response = "weird"
-        third = await tools.cancel_all_orders()
+        third = await tools.cancel_all_orders(confirm=True)
         assert third["success"] is True
         assert third["cancelled_count"] == 0
 
         client.cancel_all_error = RuntimeError("network down")
         client.cancel_all_response = {"cancelled": ["should-not-count"]}
-        bad = await tools.cancel_all_orders()
+        bad = await tools.cancel_all_orders(confirm=True)
         assert bad["success"] is False
         assert bad["error"] == "network down"
+
+    @pytest.mark.asyncio
+    async def test_cancel_all_orders_requires_confirm(self):
+        tools, client = build_tools()
+
+        result = await tools.cancel_all_orders()
+
+        assert result["success"] is False
+        assert result["status"] == "confirmation_required"
+        assert client.cancel_all_calls == 0
 
 
 class TestSmartTrade:

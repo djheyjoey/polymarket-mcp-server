@@ -16,7 +16,7 @@ import httpx
 import mcp.types as types
 
 from ..utils import rate_limit_note
-from ..utils.data_api_pagination import fetch_all_pages
+from ..utils.data_api_pagination import fetch_all_pages, normalize_positions
 from ..utils.rate_limiter import EndpointCategory, RateLimiter
 
 logger = logging.getLogger(__name__)
@@ -131,6 +131,7 @@ async def get_all_positions(
                 )
 
                 # Cache the result
+                positions_data = normalize_positions(positions_data)
                 _portfolio_cache.set(cache_key, positions_data)
 
         if not positions_data:
@@ -310,6 +311,7 @@ async def get_position_details(
         # Client-side market filter (T-0452): the wire DROPS the ``market``
         # filter for padded condition ids, so the payload can carry rows
         # from OTHER markets -- keep only genuinely matching rows.
+        positions = normalize_positions(positions)
         positions = [p for p in positions if _position_matches_market(p, market_id)]
 
         if not positions:
@@ -492,6 +494,8 @@ async def get_portfolio_value(
                 category=EndpointCategory.DATA_API,
             )
 
+        positions = normalize_positions(positions)
+
         # Get open orders
         try:
             await rate_limiter.acquire(EndpointCategory.CLOB_GENERAL)
@@ -659,6 +663,8 @@ async def get_pnl_summary(
                 rate_limiter=rate_limiter,
                 category=EndpointCategory.DATA_API,
             )
+
+        positions = normalize_positions(positions)
 
         # Calculate realized P&L from trades
         # Group trades by market and outcome to match buys with sells
@@ -1079,6 +1085,8 @@ async def analyze_portfolio_risk(
                 category=EndpointCategory.DATA_API,
             )
 
+        positions = normalize_positions(positions)
+
         if not positions:
             return [types.TextContent(
                 type="text",
@@ -1317,6 +1325,8 @@ async def suggest_portfolio_actions(
                 rate_limiter=rate_limiter,
                 category=EndpointCategory.DATA_API,
             )
+
+        positions = normalize_positions(positions)
 
         if not positions:
             return [types.TextContent(

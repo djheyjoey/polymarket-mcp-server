@@ -18,7 +18,7 @@ from py_clob_client.clob_types import (
     OrderType,
 )
 
-from ..utils.data_api_pagination import fetch_all_pages
+from ..utils.data_api_pagination import fetch_all_pages, normalize_positions
 from ..utils.rate_limiter import EndpointCategory, get_rate_limiter
 from .signer import OrderSigner
 
@@ -161,7 +161,7 @@ class PolymarketClient:
             # Reinitialize client with new credentials
             self._initialize_client()
 
-            logger.info(f"API credentials created: {creds.api_key[:8]}...")
+            logger.info("API credentials created (values not logged)")
             return self.api_creds
 
         except Exception as e:
@@ -450,7 +450,7 @@ class PolymarketClient:
                     rate_limiter=get_rate_limiter(),
                     category=EndpointCategory.DATA_API,
                 )
-                return cast(List[Dict[str, Any]], positions)
+                return cast(List[Dict[str, Any]], normalize_positions(positions))
 
         except Exception as e:
             logger.error(f"Failed to fetch positions: {e}")

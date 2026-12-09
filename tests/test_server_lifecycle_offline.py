@@ -577,12 +577,10 @@ async def test_start_websocket_start_error_logged_not_raised(caplog):
 
 
 async def test_shutdown_cancels_orders_with_credentials_when_enabled(monkeypatch, caplog):
-    """With CANCEL_ON_SHUTDOWN ABSENT (the code default "true", server.py:310)
-    and a credentialed client, shutdown() cancels all open orders exactly
-    once (server.py:313-319). The env-ABSENT run is mutation M1's target: a
-    flipped default ("false") routes this credentialed client into the
-    disabled skip branch instead."""
-    monkeypatch.delenv("CANCEL_ON_SHUTDOWN", raising=False)
+    """With CANCEL_ON_SHUTDOWN explicitly "true" and a credentialed client,
+    shutdown() cancels all open orders exactly once. The default is now
+    "false", so an operator must opt in to canceling on restart."""
+    monkeypatch.setenv("CANCEL_ON_SHUTDOWN", "true")
     client = FakeClient(has_credentials=True)
     monkeypatch.setattr(server_module, "polymarket_client", client)
     monkeypatch.setattr(server_module, "websocket_manager", None)
@@ -599,12 +597,10 @@ async def test_shutdown_cancels_orders_with_credentials_when_enabled(monkeypatch
 
 
 async def test_shutdown_skips_cancellation_without_credentials(monkeypatch, caplog):
-    """With CANCEL_ON_SHUTDOWN absent (default "true") but a client WITHOUT
-    credentials, shutdown() logs the credentials skip and NEVER calls
-    cancel_all_orders (server.py:320-321). Same env as the credentialed test
-    above - the client's credential state is what moves the branch
-    (par contraditorio of the credential gate)."""
-    monkeypatch.delenv("CANCEL_ON_SHUTDOWN", raising=False)
+    """With CANCEL_ON_SHUTDOWN "true" but a client WITHOUT credentials,
+    shutdown() logs the credentials skip and NEVER calls cancel_all_orders.
+    The client's credential state is what moves the branch."""
+    monkeypatch.setenv("CANCEL_ON_SHUTDOWN", "true")
     client = FakeClient(has_credentials=False)
     monkeypatch.setattr(server_module, "polymarket_client", client)
     monkeypatch.setattr(server_module, "websocket_manager", None)
@@ -639,7 +635,7 @@ async def test_shutdown_survives_cancel_all_orders_failure(monkeypatch, caplog):
     during shutdown", server.py:319) and shutdown() CONTINUES: the websocket
     manager still gets stop_background_task (server.py:326-333) and the final
     log is reached - the shutdown is fail-safe, nothing propagates."""
-    monkeypatch.delenv("CANCEL_ON_SHUTDOWN", raising=False)
+    monkeypatch.setenv("CANCEL_ON_SHUTDOWN", "true")
     client = FakeClient(has_credentials=True, cancel_error=RuntimeError("clob unreachable"))
     manager = FakeWebSocketManager()
     monkeypatch.setattr(server_module, "polymarket_client", client)
@@ -808,7 +804,7 @@ async def test_initialize_server_credential_creation_success_initializes_trading
 
     messages = _messages(caplog)
     assert bag.client.create_api_credentials_calls == 1
-    assert bag.client.api_creds_reads >= 1, "api_creds consulted after creation"
+    assert bag.client.has_api_credentials_calls >= 1, "credentials consulted after creation"
     tools = server_module.trading_tools
     assert isinstance(tools, TradingTools)
     assert tools.client is bag.client, "the trading tools received the SAME client"

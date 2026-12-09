@@ -168,9 +168,10 @@ def test_env_example_covers_model_fields() -> None:
         match = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)=", stripped)
         if match:
             example_keys.add(match.group(1))
-    assert example_keys == MODEL_FIELDS, (
+    # CANCEL_ON_SHUTDOWN is read by the server directly (not a model field).
+    assert example_keys - {"CANCEL_ON_SHUTDOWN"} == MODEL_FIELDS, (
         f"missing_in_example={sorted(MODEL_FIELDS - example_keys)} "
-        f"extra_in_example={sorted(example_keys - MODEL_FIELDS)}"
+        f"extra_in_example={sorted(example_keys - MODEL_FIELDS - {'CANCEL_ON_SHUTDOWN'})}"
     )
 
 

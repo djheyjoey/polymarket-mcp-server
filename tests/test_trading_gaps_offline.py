@@ -523,16 +523,17 @@ async def test_get_order_history_filters_start_and_end_dates():
     )
 
     assert window["success"] is True
-    assert [o["id"] for o in window["orders"]] == ["h-in", "h-invalid"]
-    assert window["total_orders"] == 2
-    assert window["filled"] == 2
+    # An invalid timestamp cannot be placed in the window, so it is skipped
+    # rather than kept (the old fail-open behavior).
+    assert [o["id"] for o in window["orders"]] == ["h-in"]
+    assert window["total_orders"] == 1
+    assert window["filled"] == 1
     assert window["cancelled"] == 0
-    # 20*0.5 + 7*0.3 - only the surviving orders feed the volume.
-    assert window["total_volume_usd"] == pytest.approx(12.1)
+    # 20*0.5 - only the surviving order feeds the volume.
+    assert window["total_volume_usd"] == pytest.approx(10.0)
 
     # Contradictory pair: an inverted window excludes everything that has a
-    # well-formed timestamp. (An order with an INVALID timestamp is kept
-    # unconditionally by the except branch - observed quirk, pinned above.)
+    # well-formed timestamp.
     tools, client = build_tools()
     client.orders = [
         {"id": "h-in", "status": "filled", "size": "20", "price": "0.5",

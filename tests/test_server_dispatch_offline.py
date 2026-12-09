@@ -237,9 +237,8 @@ class FakeTradingTools:
     async def cancel_market_orders(self, **kwargs):
         return self._record("cancel_market_orders", dict(kwargs))
 
-    async def cancel_all_orders(self):
-        self.calls.append(("cancel_all_orders", None))
-        return dict(self.RESULT)
+    async def cancel_all_orders(self, **kwargs):
+        return self._record("cancel_all_orders", dict(kwargs))
 
     async def execute_smart_trade(self, **kwargs):
         return self._record("execute_smart_trade", dict(kwargs))
@@ -567,18 +566,15 @@ async def test_call_tool_trading_route_invokes_methods_with_kwargs(monkeypatch, 
         assert json.loads(contents[0].text) == fake.result, "trading wrap is json.dumps"
 
 
-async def test_call_tool_trading_cancel_all_orders_ignores_arguments(monkeypatch, clean_server_state):
-    """The router calls cancel_all_orders WITHOUT arguments (server.py:312):
-    the fake records a bare call even when arguments are supplied, and the
-    fake method's no-parameter signature makes any future forwarding fail
-    loudly with TypeError inside the error envelope (L-0121 pin-by-
-    signature)."""
+async def test_call_tool_trading_cancel_all_orders_forwards_arguments(monkeypatch, clean_server_state):
+    """The router forwards arguments to cancel_all_orders, which now requires
+    confirm=true before it will cancel anything."""
     fake = FakeTradingTools()
     monkeypatch.setattr(server_module, "trading_tools", fake)
 
-    contents = await server_module.call_tool("cancel_all_orders", {"filter": "all"})
+    contents = await server_module.call_tool("cancel_all_orders", {"confirm": True})
 
-    assert fake.calls == [("cancel_all_orders", None)], fake.calls
+    assert fake.calls == [("cancel_all_orders", {"confirm": True})], fake.calls
     assert json.loads(contents[0].text) == fake.result
 
 
