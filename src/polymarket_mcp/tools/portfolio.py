@@ -670,7 +670,7 @@ async def get_pnl_summary(
         # Group trades by market and outcome to match buys with sells
         market_trades: Dict[str, Dict[str, List[Any]]] = defaultdict(lambda: defaultdict(list))
         for trade in trades:
-            market_id = str(trade.get('market', ''))
+            market_id = str(trade.get('conditionId') or trade.get('market', ''))
             outcome = str(trade.get('outcome', ''))
             market_trades[market_id][outcome].append(trade)
 
@@ -1027,10 +1027,10 @@ async def get_activity_log(
             timestamp = int(activity.get('timestamp', 0))
             activity_date = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%d %H:%M:%S')
             event_type = activity.get('type', 'UNKNOWN').upper()
-            market_question = activity.get('market_question', 'N/A')
-            amount = float(activity.get('amount', 0))
-            value = float(activity.get('value', 0))
-            tx_hash = activity.get('transaction_hash', 'N/A')
+            market_question = activity.get('title') or activity.get('market_question', 'N/A')
+            amount = float(activity.get('size') or activity.get('amount', 0) or 0)
+            value = float(activity.get('usdcSize') or activity.get('value', 0) or 0)
+            tx_hash = activity.get('transactionHash') or activity.get('transaction_hash', 'N/A')
 
             output_lines.extend([
                 f"[{activity_date}] {event_type}",

@@ -267,9 +267,6 @@ async def test_positions_surface_real_shaped_position():
     assert client.orderbook_calls == [TOKEN_ID]
 
 
-@pytest.mark.xfail(reason="real trades carry conditionId, not 'market' -- "
-                          "FIFO groups under None (REQUER-HUMANO item 140)",
-                   strict=True)
 @pytest.mark.asyncio
 async def test_pnl_summary_fifo_separates_real_markets():
     """get_pnl_summary must group trades PER MARKET (conditionId).
@@ -306,9 +303,6 @@ async def test_pnl_summary_fifo_separates_real_markets():
     assert "Realized P&L: $+2.00" in text
 
 
-@pytest.mark.xfail(reason="activity reads amount/value/market_question/"
-                          "transaction_hash absent from the real /activity "
-                          "(REQUER-HUMANO item 140)", strict=True)
 @pytest.mark.asyncio
 async def test_activity_log_reads_real_fields():
     """get_activity_log must render the REAL fields (title/size/usdcSize/tx)."""
