@@ -125,11 +125,24 @@ async def load_mcp_config():
         logger.warning("Dashboard running without MCP connection")
 
 
-def _derived_tools_available(has_credentials: bool) -> int:
+def _trading_enabled() -> bool:
+    """True only when trading can actually run: credentials and not DEMO_MODE."""
+    return bool(
+        config
+        and client
+        and not getattr(config, "DEMO_MODE", False)
+        and client.has_api_credentials()
+    )
+
+
+def _derived_tools_available(
+    has_credentials: bool, trading_enabled: Optional[bool] = None
+) -> int:
     """Derive the exposed tool count from the live tool registries (anti-drift).
 
     Mirrors ``server.get_tools()``: discovery + analysis + realtime tools are
-    always available; trading + portfolio tools only with API credentials.
+    always available; portfolio tools need credentials; trading tools need
+    credentials and trading enabled (DEMO_MODE turns them off).
     """
     from ..tools import realtime
 
@@ -138,13 +151,16 @@ def _derived_tools_available(has_credentials: bool) -> int:
         + len(market_analysis.get_tools())
         + len(realtime.get_tools())
     )
+    if trading_enabled is None:
+        trading_enabled = has_credentials
     if has_credentials:
         from ..tools import portfolio_integration
-        from ..tools.trading import get_tool_definitions
 
-        total += len(get_tool_definitions()) + len(
-            portfolio_integration.get_portfolio_tool_definitions()
-        )
+        total += len(portfolio_integration.get_portfolio_tool_definitions())
+        if trading_enabled:
+            from ..tools.trading import get_tool_definitions
+
+            total += len(get_tool_definitions())
     return total
 
 
@@ -173,11 +189,11 @@ async def dashboard_home(request: Request):
     # Get MCP status
     mcp_status = {
         "connected": config is not None and client is not None,
-        "mode": "FULL" if (client and client.has_api_credentials()) else "READ-ONLY",
+        "mode": "FULL" if _trading_enabled() else "READ-ONLY",
         "address": config.POLYGON_ADDRESS if config else "Not configured",
         "chain_id": config.POLYMARKET_CHAIN_ID if config else None,
         "tools_available": _derived_tools_available(
-            bool(client and client.has_api_credentials())
+            bool(client and client.has_api_credentials()), _trading_enabled()
         ),
     }
 
@@ -285,8 +301,10 @@ async def get_status():
         "address": config.POLYGON_ADDRESS,
         "chain_id": config.POLYMARKET_CHAIN_ID,
         "has_api_credentials": client.has_api_credentials(),
-        "mode": "FULL" if client.has_api_credentials() else "READ-ONLY",
-        "tools_available": _derived_tools_available(client.has_api_credentials()),
+        "mode": "FULL" if _trading_enabled() else "READ-ONLY",
+        "tools_available": _derived_tools_available(
+            client.has_api_credentials(), _trading_enabled()
+        ),
         "rate_limits": get_rate_limiter().get_status(),
     })
 

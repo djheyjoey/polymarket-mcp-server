@@ -719,8 +719,11 @@ async def initialize_server() -> None:
         logger.info("Server initialization complete!")
         logger.info(f"Connected to Polymarket on chain ID {config.POLYMARKET_CHAIN_ID}")
 
-        # Report available tools based on authentication
-        if polymarket_client.has_api_credentials():
+        # Report available tools based on authentication and demo mode
+        if config.DEMO_MODE:
+            logger.info("Mode: READ-ONLY (DEMO_MODE: trading disabled)")
+            logger.info("Trading tools are unavailable while DEMO_MODE is true")
+        elif polymarket_client.has_api_credentials():
             logger.info("Mode: FULL (authenticated)")
             logger.info("Available tools: 45 total (8 Discovery, 10 Analysis, 12 Trading, 8 Portfolio, 7 Real-time)")
         else:

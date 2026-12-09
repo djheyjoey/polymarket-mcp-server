@@ -304,6 +304,15 @@ def test_derived_tools_available_full_includes_trading_portfolio():
     assert full > base
 
 
+def test_derived_tools_available_demo_keeps_portfolio_drops_trading():
+    """DEMO_MODE keeps read-only portfolio tools but removes trading tools."""
+    base = wa._derived_tools_available(False)
+    demo = wa._derived_tools_available(True, trading_enabled=False)
+    assert demo == base + len(
+        portfolio_integration.get_portfolio_tool_definitions()
+    )
+
+
 def test_status_route_uses_derived_count(monkeypatch):
     """GET /api/status reports the DERIVED count (not the 45/25 literals).
 
@@ -325,3 +334,13 @@ def test_status_route_uses_derived_count(monkeypatch):
     full = TestClient(wa.app).get("/api/status").json()
     assert full["tools_available"] == wa._derived_tools_available(True)
     assert full["mode"] == "FULL"
+
+    # DEMO_MODE with credentials is still read-only for trading.
+    monkeypatch.setattr(wa, "config", SimpleNamespace(
+        POLYGON_ADDRESS=DUMMY_ADDRESS, POLYMARKET_CHAIN_ID=137, DEMO_MODE=True,
+    ))
+    demo = TestClient(wa.app).get("/api/status").json()
+    assert demo["mode"] == "READ-ONLY"
+    assert demo["tools_available"] == wa._derived_tools_available(
+        True, trading_enabled=False
+    )

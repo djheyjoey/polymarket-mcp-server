@@ -915,13 +915,14 @@ async def get_trade_history(
         for trade in trades[:limit]:
             timestamp = int(trade.get('timestamp', 0))
             trade_date = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%d %H:%M:%S')
-            market_question = trade.get('market_question', 'Unknown')
+            market_question = trade.get('title') or trade.get('market_question', 'Unknown')
             outcome = trade.get('outcome', 'Unknown')
             trade_side = trade.get('side', 'UNKNOWN')
             price = float(trade.get('price', 0))
             size = float(trade.get('size', 0))
             value = price * size
             fee = float(trade.get('fee', 0))
+            trade_id = trade.get('transactionHash') or trade.get('id', 'N/A')
 
             total_volume += value
 
@@ -931,7 +932,7 @@ async def get_trade_history(
                 f"Outcome: {outcome}",
                 f"Price: ${price:.4f} | Size: {size:.2f} shares",
                 f"Value: ${value:.2f} | Fee: ${fee:.4f}",
-                f"Trade ID: {trade.get('id', 'N/A')}",
+                f"Trade ID: {trade_id}",
                 ""
             ])
 

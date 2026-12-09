@@ -320,6 +320,21 @@ async def test_activity_log_reads_real_fields():
     assert "0xdeadbeef" in text                    # today: "Tx Hash: N/A..."
 
 
+@pytest.mark.asyncio
+async def test_trade_history_reads_real_fields():
+    """get_trade_history must render title and transactionHash from the API."""
+    FakeAsyncClient.responses[TRADES_URL] = REAL_TRADES
+    limiter = FakeRateLimiter()
+
+    result = await portfolio.get_trade_history(
+        polymarket_client=None, rate_limiter=limiter, config=FakeConfig(), limit=10
+    )
+
+    text = result[0].text
+    assert REAL_TRADES[0]["title"] in text
+    assert REAL_TRADES[0]["transactionHash"] in text
+
+
 def test_convert_positions_reads_real_fields():
     """trading._convert_positions must map the real camelCase fields."""
     tools = TradingTools(
