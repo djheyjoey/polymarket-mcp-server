@@ -6,7 +6,6 @@ Provides MCP server for Polymarket trading integration with Claude Desktop.
 import asyncio
 import logging
 import os
-import re
 import signal
 from typing import Any, Dict, Final, Optional, Union, cast
 
@@ -44,6 +43,7 @@ from .utils import (
     create_safety_limits_from_config,
     get_rate_limiter,
 )
+from .utils.errors import safe_error_message as _safe_error_message
 
 # Configure logging
 logging.basicConfig(
@@ -51,24 +51,6 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
-
-_HEX_RUN_RE = re.compile(r"[0-9a-fA-F]{16,}")
-
-
-def _safe_error_message(exc: BaseException) -> str:
-    """Redact hex runs of 16+ chars from an exception message before logging.
-
-    str(pydantic.ValidationError) echoes a truncated copy of the invalid
-    input_value (pydantic 2.13.5: two ~23-hex-char runs around '...' for a
-    64-char key), so a malformed POLYGON_PRIVATE_KEY would otherwise put
-    184 bits of key material into the server log (L-0155/T-0061). Plain
-    messages - and every message without a 16+ hex run - pass through
-    byte-identically, keeping the lifecycle compat pin green. Pinned by
-    tests/test_init_error_sanitization_offline.py.
-    """
-    return _HEX_RUN_RE.sub(
-        lambda match: f"[REDACTED:{len(match.group(0))} hex chars]", str(exc)
-    )
 
 
 # Global instances
@@ -335,7 +317,7 @@ async def shutdown() -> None:
     """
     logger.info("Graceful shutdown initiated...")
 
-    cancel_on_shutdown = os.getenv("CANCEL_ON_SHUTDOWN", "true").lower() in ("true", "1", "yes")
+    cancel_on_shutdown = os.getenv("CANCEL_ON_SHUTDOWN", "false").lower() in ("true", "1", "yes")
 
     # Cancel all open orders if enabled and authenticated
     if cancel_on_shutdown and polymarket_client and polymarket_client.has_api_credentials():
@@ -614,7 +596,7 @@ async def call_tool(name: str, arguments: Dict[str, Any]) -> list[types.TextCont
             elif name == "cancel_market_orders":
                 result = await trading_tools.cancel_market_orders(**arguments)
             elif name == "cancel_all_orders":
-                result = await trading_tools.cancel_all_orders()
+                result = await trading_tools.cancel_all_orders(**arguments)
             elif name == "execute_smart_trade":
                 result = await trading_tools.execute_smart_trade(**arguments)
             elif name == "rebalance_position":
@@ -691,10 +673,7 @@ async def initialize_server() -> None:
                     "API credentials created successfully! "
                     "Save these to your .env file for future use."
                 )
-                api_key = cast(Any, polymarket_client.api_creds).api_key
-                passphrase = cast(Any, polymarket_client.api_creds).api_passphrase
-                logger.debug(f"POLYMARKET_API_KEY={api_key[:8]}...")
-                logger.debug(f"POLYMARKET_PASSPHRASE={passphrase[:8]}...")
+                logger.debug("API credentials created (values not logged)")
             except Exception as e:
                 logger.warning(f"Could not create API credentials: {_safe_error_message(e)}")
                 logger.info("Continuing in READ-ONLY mode")
@@ -710,8 +689,10 @@ async def initialize_server() -> None:
         get_rate_limiter()
         logger.info("Rate limiter initialized")
 
-        # Initialize trading tools (only if authenticated)
-        if polymarket_client.has_api_credentials():
+        # Initialize trading tools (only if authenticated and not in DEMO_MODE)
+        if config.DEMO_MODE:
+            logger.info("DEMO_MODE is set: trading tools disabled (read-only mode)")
+        elif polymarket_client.has_api_credentials():
             logger.info("Initializing trading tools...")
             trading_tools = TradingTools(
                 client=polymarket_client,

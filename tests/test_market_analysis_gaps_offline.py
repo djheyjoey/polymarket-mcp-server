@@ -788,10 +788,13 @@ async def test_handle_tool_routes_get_market_details(monkeypatch):
 
     assert calls == [{"market_id": "m1"}]
     assert contents[0].type == "text"
+    payload = json.loads(contents[0].text)
+    note = payload.pop("_untrusted_text")
+    assert "untrusted" in note
     # No model_dump on this route: the raw dict passes through verbatim. If
     # a model_dump were added, the dict (no such method) would raise and the
     # error path would return {"error": ...} instead.
-    assert json.loads(contents[0].text) == {
+    assert payload == {
         "question": "Routed details?",
         "marker": "details-raw",
     }

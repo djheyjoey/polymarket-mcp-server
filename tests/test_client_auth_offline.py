@@ -266,7 +266,8 @@ async def test_create_api_credentials_stores_creds_and_reinitializes(
     assert factory_calls[0]["creds"] is pmc_.api_creds
     assert pmc_.client is marker
 
-    assert "API credentials created: 0xcreate..." in caplog.text
+    assert "API credentials created (values not logged)" in caplog.text
+    assert CREATED_CREDS.api_key[:8] not in caplog.text
 
 
 async def test_create_api_credentials_failure_propagates(monkeypatch, caplog):

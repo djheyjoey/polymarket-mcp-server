@@ -236,14 +236,14 @@ async def test_cancel_market_orders_inner_429_notes_and_envelope_unchanged():
 
 async def test_cancel_all_orders_429_arms_trading_burst_envelope_unchanged():
     tools = build_tools(FakeClient(cancel_all_error=_429_exception()))
-    result = await tools.cancel_all_orders()
+    result = await tools.cancel_all_orders(confirm=True)
     assert result["success"] is False
     assert _throttled(tools.rate_limiter, "trading_burst") is True
 
 
 async def test_cancel_all_orders_happy_path_arms_nothing():
     tools = build_tools(FakeClient())
-    result = await tools.cancel_all_orders()
+    result = await tools.cancel_all_orders(confirm=True)
     assert result["success"] is True
     assert result["cancelled_count"] == 2
     assert _throttled(tools.rate_limiter, "trading_burst") is False

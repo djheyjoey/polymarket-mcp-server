@@ -242,9 +242,6 @@ def _isolated(monkeypatch, request):
 
 # --- Offline xfail-strict pins (the flip contract) -------------------------
 
-@pytest.mark.xfail(reason="portfolio reads average_price/asset_id/market/"
-                          "market_question absent from the real Data API "
-                          "(REQUER-HUMANO item 140)", strict=True)
 @pytest.mark.asyncio
 async def test_positions_surface_real_shaped_position():
     """get_all_positions must surface a REAL-shaped position.
@@ -329,9 +326,6 @@ async def test_activity_log_reads_real_fields():
     assert "0xdeadbeef" in text                    # today: "Tx Hash: N/A..."
 
 
-@pytest.mark.xfail(reason="_convert_positions reads asset_id/avg_price/"
-                          "market absent from the real Data API "
-                          "(REQUER-HUMANO item 140)", strict=True)
 def test_convert_positions_reads_real_fields():
     """trading._convert_positions must map the real camelCase fields."""
     tools = TradingTools(

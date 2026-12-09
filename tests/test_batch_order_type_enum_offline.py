@@ -122,7 +122,7 @@ def test_other_schemas_unchanged():
     batch_schema = _tool_schema("create_batch_orders")
     assert batch_schema["type"] == "object"
     assert batch_schema["required"] == ["orders"]
-    assert list(batch_schema["properties"].keys()) == ["orders"]
+    assert list(batch_schema["properties"].keys()) == ["orders", "confirm"]
 
     item_props = _batch_item_props()
     assert sorted(item_props.keys()) == [

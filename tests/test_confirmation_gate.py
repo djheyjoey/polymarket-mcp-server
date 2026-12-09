@@ -206,7 +206,7 @@ class TestBatchAndRebalanceReporting:
     """Gated orders must be reported as pending, not as failures or successes."""
 
     @pytest.mark.asyncio
-    async def test_batch_separates_pending_from_failed(self):
+    async def test_batch_over_threshold_blocks_the_whole_batch(self):
         tools, client = build_tools(autonomous=True, threshold=100.0)
 
         result = await tools.create_batch_orders([
@@ -216,11 +216,43 @@ class TestBatchAndRebalanceReporting:
              "outcome": "No"},
         ])
 
-        assert result["awaiting_confirmation"] == 1
-        assert result["failed"] == 0, "a gated order has not failed"
-        assert result["successful"] == 1
-        # Only the small order went through.
-        assert len(client.posted) == 1
+        assert result["success"] is False
+        assert result["status"] == "confirmation_required"
+        assert client.posted == []
+
+    @pytest.mark.asyncio
+    async def test_split_smart_trade_cannot_evade_threshold(self):
+        from unittest.mock import AsyncMock
+
+        tools, client = build_tools(autonomous=True, threshold=500.0)
+        tools.suggest_order_price = AsyncMock(return_value={
+            "success": True,
+            "suggested_price": 0.5,
+            "order_details": {"estimated_fill_probability": 0.5},
+        })
+
+        result = await tools.execute_smart_trade(
+            market_id="m1", intent="buy yes at a fair price",
+            max_budget=900.0, outcome="Yes",
+        )
+
+        assert result["status"] == "confirmation_required"
+        assert len(result["execution_plan"]) == 2
+        assert client.posted == [], "two $450 legs must not slip under $500"
+
+    @pytest.mark.asyncio
+    async def test_split_batch_cannot_evade_threshold(self):
+        tools, client = build_tools(autonomous=True, threshold=500.0)
+
+        result = await tools.create_batch_orders([
+            {"market_id": "m1", "side": "BUY", "price": 0.5, "size": 450.0,
+             "outcome": "Yes"},
+            {"market_id": "m1", "side": "BUY", "price": 0.5, "size": 450.0,
+             "outcome": "Yes"},
+        ])
+
+        assert result["status"] == "confirmation_required"
+        assert client.posted == []
 
     @pytest.mark.asyncio
     async def test_fully_gated_batch_is_not_a_success(self):

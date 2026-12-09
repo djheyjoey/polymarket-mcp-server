@@ -439,20 +439,9 @@ def test_real_client_accepts_demo_key_offline():
     assert client.get_chain_id() == 137
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "SEC-ADVR-C1: DEMO_MODE never gates trading - the tool layer accepts a "
-        "demo config and places the order"
-    ),
-)
-async def test_demo_mode_config_still_places_orders_with_confirm():
-    """SEC-ADVR-C1: config.py:25-28 documents DEMO_MODE as 'read-only, no
-    trading', but no line of trading.py or server.py consults config.DEMO_MODE
-    (verified by grep, see the audit doc). The only guards are incidental:
-    credential availability and the consultive confirmation gate. With
-    confirm=True the order proceeds under the demo config - the safe behavior
-    ('demo mode refuses to trade') is asserted and fails."""
+async def test_demo_mode_refuses_to_trade():
+    """SEC-ADVR-C1: DEMO_MODE is documented read-only, and the tool layer now
+    refuses to place an order even when confirm=True."""
     config = demo_config()
     tools = TradingTools(RecordingClient(), create_safety_limits_from_config(config), config)
     tools.rate_limiter = FakeLimiter()
@@ -654,13 +643,6 @@ async def test_nonpositive_confirmation_threshold_gates_all_orders():
     assert limits.should_require_confirmation(OrderRequest("tok", 0.5, 1.0, "BUY", "m1")) is True
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "SEC-ADVR-D1: config accepts non-positive and infinite limit values "
-        "that silently disable safety checks (no ge/gt constraints)"
-    ),
-)
 async def test_config_accepts_limits_that_disable_safety():
     """SEC-ADVR-D1: config.py:63-100 defines the safety-limit fields without
     any numeric constraint (the only constrained field is MAX_SPREAD_TOLERANCE,

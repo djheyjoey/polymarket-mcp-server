@@ -213,7 +213,10 @@ async def test_get_positions_uses_data_api_endpoint(monkeypatch):
     assert captured["url"].split("?")[0] == "https://data-api.polymarket.com/positions"
     assert captured["params"]["user"] == ADDRESS.lower()
     assert captured["calls"] == 1
-    assert positions == POSITIONS
+    # Normalization adds snake_case aliases but keeps every wire field.
+    for got, want in zip(positions, POSITIONS, strict=False):
+        assert all(got[key] == value for key, value in want.items())
+    assert positions[0]["asset_id"] == POSITIONS[0]["asset_id"]
 
     # Sibling case: without L2 credentials the wrapper fails closed before
     # any HTTP request is made.

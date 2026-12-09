@@ -104,3 +104,28 @@ async def fetch_all_pages(
         if len(page) < cap:
             break
     return fetched
+
+
+def normalize_position(row: Dict[str, Any]) -> Dict[str, Any]:
+    """Copy a Data-API position and add the snake_case names consumers read.
+
+    The live /positions row is camelCase (asset, conditionId, avgPrice,
+    curPrice, currentValue, title). Several tools were written against the
+    older snake_case payload, so add aliases without dropping the originals.
+    """
+    pos = dict(row)
+    pos.setdefault("asset_id", pos.get("asset") or "")
+    pos.setdefault("market", pos.get("conditionId") or "")
+    pos.setdefault("condition_id", pos.get("conditionId") or "")
+    pos.setdefault("avg_price", pos.get("avgPrice", 0))
+    pos.setdefault("average_price", pos.get("avgPrice", 0))
+    pos.setdefault("current_price", pos.get("curPrice") or pos.get("avgPrice", 0))
+    pos.setdefault("price", pos.get("curPrice") or pos.get("avgPrice", 0))
+    pos.setdefault("market_question", pos.get("title") or "")
+    pos.setdefault("value", pos.get("currentValue", 0))
+    pos.setdefault("unrealized_pnl", pos.get("cashPnl", 0))
+    return pos
+
+
+def normalize_positions(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [normalize_position(row) for row in (rows or [])]

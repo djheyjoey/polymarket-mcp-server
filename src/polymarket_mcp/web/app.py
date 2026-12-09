@@ -33,6 +33,7 @@ from ..auth import PolymarketClient, create_polymarket_client
 from ..config import PolymarketConfig, load_config
 from ..tools import market_analysis, market_discovery
 from ..utils import SafetyLimits, create_safety_limits_from_config, get_rate_limiter
+from ..utils.errors import safe_error_message
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -124,7 +125,7 @@ async def load_mcp_config():
         logger.info(f"Configuration loaded for address: {config.POLYGON_ADDRESS}")
 
     except Exception as e:
-        logger.error(f"Failed to load configuration: {e}")
+        logger.error(f"Failed to load configuration: {safe_error_message(e)}")
         logger.warning("Dashboard running without MCP connection")
 
 

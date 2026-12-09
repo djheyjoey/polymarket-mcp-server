@@ -62,18 +62,26 @@ class PolymarketConfig(BaseSettings):
     # Safety Limits - Risk Management
     MAX_ORDER_SIZE_USD: float = Field(
         default=1000.0,
+        gt=0,
+        allow_inf_nan=False,
         description="Maximum size for a single order in USD"
     )
     MAX_TOTAL_EXPOSURE_USD: float = Field(
         default=5000.0,
+        gt=0,
+        allow_inf_nan=False,
         description="Maximum total exposure across all positions in USD"
     )
     MAX_POSITION_SIZE_PER_MARKET: float = Field(
         default=2000.0,
+        gt=0,
+        allow_inf_nan=False,
         description="Maximum position size per market in USD"
     )
     MIN_LIQUIDITY_REQUIRED: float = Field(
         default=10000.0,
+        gt=0,
+        allow_inf_nan=False,
         description="Minimum liquidity required in market before trading (USD)"
     )
     MAX_SPREAD_TOLERANCE: float = Field(
@@ -92,6 +100,8 @@ class PolymarketConfig(BaseSettings):
     )
     REQUIRE_CONFIRMATION_ABOVE_USD: float = Field(
         default=500.0,
+        ge=0,
+        allow_inf_nan=False,
         description="Require user confirmation for orders above this USD amount"
     )
     AUTO_CANCEL_ON_LARGE_SPREAD: bool = Field(
